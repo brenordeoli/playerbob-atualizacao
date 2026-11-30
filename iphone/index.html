@@ -117,22 +117,42 @@
   const soNoAndroid = () => toast('Baixar para ouvir sem internet é só no app Android. No iPhone toca pela internet.');
 
   // ---------- som: <audio> para as músicas e <video> para os clipes ----------
+  // MASTER, EQ, VU e analisador no iPhone: o som passa pelo motor de áudio da página.
+  // Se o pCloud não deixar, a música toca normal (sem o MASTER), nunca fica muda.
+  const AC = window.AudioContext || window.webkitAudioContext;   // guardado antes da página trocar
+  const MODO_SOM = !!AC && ls.get('bob_web_master') !== '0';
+  // avisa o iPhone que este app é um player de música: toca com a tela bloqueada e com a chave do silencioso
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  window.__somIphone = MODO_SOM;
   const au = document.createElement('audio');
+  const auSimples = document.createElement('audio');   // quando o pCloud não deixa usar o MASTER
   const vi = document.createElement('video');
+  if (MODO_SOM) au.crossOrigin = 'anonymous';
+  let corsNao = false;
   // o pCloud recusa o arquivo quando o pedido diz que veio de outro site: não manda de onde veio
-  [au, vi].forEach(m => { try { m.referrerPolicy = 'no-referrer'; m.setAttribute('referrerpolicy', 'no-referrer'); } catch (e) {} });
-  [au, vi].forEach(m => { m.preload = 'auto'; m.setAttribute('playsinline', ''); m.setAttribute('webkit-playsinline', ''); });
+  [au, auSimples, vi].forEach(m => { try { m.referrerPolicy = 'no-referrer'; m.setAttribute('referrerpolicy', 'no-referrer'); } catch (e) {} });
+  [au, auSimples, vi].forEach(m => { m.preload = 'auto'; m.setAttribute('playsinline', ''); m.setAttribute('webkit-playsinline', ''); });
   vi.id = 'videoWeb';
-  window.__webMidia = [au, vi];
+  window.__webMidia = [au, vi, auSimples];
+  let ultimoGanho = -1, avisouVolume = false;
   let el = au, tok = 0, querTocar = false, carregando = false, areaVer = false;
   const ev = (n, a) => { if (window.__nativeAudioEvt) window.__nativeAudioEvt(n, tok, a || 0); };
-  [au, vi].forEach(m => {
+  [au, auSimples, vi].forEach(m => {
     m.addEventListener('loadedmetadata', () => { if (m === el) ev('loadedmetadata'); });
     m.addEventListener('playing', () => { if (m === el) ev('playing'); });
     m.addEventListener('pause', () => { if (m === el && !m.ended) ev('pause'); });
     m.addEventListener('ended', () => { if (m === el) ev('ended'); });
     m.addEventListener('error', () => {
       if (m !== el || !m.getAttribute('src') || m.getAttribute('src') === SIL) return;
+      // MASTER ligado e o pCloud não deixou: toca a mesma música do jeito normal
+      if (m === au && MODO_SOM && /^https?:/.test(m.src)) {
+        corsNao = true;
+        toast('O pCloud não deixou usar o MASTER: a música toca normal (volume pelos botões do iPhone)');
+        el = auSimples; auSimples.src = m.src; m.removeAttribute('src'); try { m.load(); } catch (e) {}
+        auSimples.load();
+        if (querTocar) tocar();
+        return;
+      }
       if (m === vi) toast('Este clipe está num formato que o iPhone não toca. O melhor é MP4.');
       else toast('Não consegui tocar esta música (erro ' + (m.error ? m.error.code : '?') + ')');
       ev('error', m.error ? m.error.code : 4);
@@ -148,11 +168,63 @@
     let bin = ''; b.forEach(x => { bin += String.fromCharCode(x); });
     return 'data:audio/wav;base64,' + btoa(bin);
   })();
+  // ---------- motor de som (só com MASTER E EQ NO IPHONE ligado) ----------
+  let saidaEl = null, saidaDireta = false;
+  let ctx = null, entrada = null, ganho = null, divisor = null, anL = null, anR = null, anE = null, filtros = [], filtrosJson = '[]', ganhoAtual = 1;
+  function ligarFiltros() {
+    if (!ctx) return;
+    let lista = [];
+    try { lista = JSON.parse(filtrosJson) || []; } catch (e) {}
+    const igual = lista.length === filtros.length && lista.every((x, i) => filtros[i].type === x[0]);
+    if (igual) {
+      lista.forEach((x, i) => { const b = filtros[i]; b.frequency.value = +x[1]; b.Q.value = +x[2]; b.gain.value = +x[3]; });
+      return;
+    }
+    try { entrada.disconnect(); } catch (e) {}
+    filtros.forEach(b => { try { b.disconnect(); } catch (e) {} });
+    filtros = lista.map(x => { const b = ctx.createBiquadFilter(); try { b.type = x[0]; } catch (e) {} b.frequency.value = +x[1]; b.Q.value = +x[2]; b.gain.value = +x[3]; return b; });
+    entrada.connect(divisor);
+    let n = entrada;
+    filtros.forEach(b => { n.connect(b); n = b; });
+    n.connect(anE);
+    n.connect(ganho);
+  }
+  function montarSom() {
+    if (!MODO_SOM || ctx) return;
+    try {
+      ctx = new AC();
+      entrada = ctx.createGain(); ganho = ctx.createGain(); divisor = ctx.createChannelSplitter(2);
+      // música mono: vai igual para os dois lados (VU L e R)
+      entrada.channelCount = 2; entrada.channelCountMode = 'explicit'; entrada.channelInterpretation = 'speakers';
+      anL = ctx.createAnalyser(); anR = ctx.createAnalyser(); anE = ctx.createAnalyser();
+      anL.fftSize = anR.fftSize = 1024; anE.fftSize = 2048; anE.smoothingTimeConstant = 0.75;
+      ctx.createMediaElementSource(au).connect(entrada);
+      divisor.connect(anL, 0); divisor.connect(anR, 1);
+      ganho.gain.value = ganhoAtual;
+      // a saída do motor toca por um player comum do iPhone (é o que continua com a tela bloqueada);
+      // se não der, sai direto pelo motor
+      try {
+        const destino = ctx.createMediaStreamDestination();
+        ganho.connect(destino);
+        saidaEl = document.createElement('audio');
+        saidaEl.setAttribute('playsinline', '');
+        saidaEl.srcObject = destino.stream;
+        const p = saidaEl.play();
+        if (p && p.catch) p.catch(() => { if (!saidaDireta) { saidaDireta = true; try { ganho.disconnect(destino); } catch (e) {} ganho.connect(ctx.destination); } });
+      } catch (e) { saidaDireta = true; ganho.connect(ctx.destination); }
+      ligarFiltros();
+    } catch (e) { ctx = null; }
+  }
+  const somAtivo = () => !!ctx && el === au;
+  const bufNivel = new Float32Array(1024);
+  function pico(an) { an.getFloatTimeDomainData(bufNivel); let p = 0; for (let i = 0; i < bufNivel.length; i++) { const v = Math.abs(bufNivel[i]); if (v > p) p = v; } return p; }
   let destravado = false;
   function destravar() {
+    montarSom();
+    acordarSom();
     if (destravado) return;
     destravado = true;
-    [au, vi].forEach(m => {
+    [au, auSimples, vi].forEach(m => {
       if (m.getAttribute('src')) return;
       m.src = SIL;
       const p = m.play();
@@ -163,7 +235,14 @@
   document.addEventListener('touchend', destravar, true);
   document.addEventListener('click', destravar, true);
 
+  function acordarSom() {
+    if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} }
+    if (saidaEl && saidaEl.paused && !saidaDireta) { try { const p = saidaEl.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  }
+  // voltou para o app (ou o iPhone soltou o som depois de uma ligação): liga o motor de novo e continua a música
+  document.addEventListener('visibilitychange', () => { acordarSom(); if (!document.hidden && querTocar && el.paused && !el.ended && !carregando) tocar(); });
   function tocar() {
+    acordarSom();
     const p = el.play();
     if (p && p.catch) p.catch(err => {
       if (err && err.name === 'NotAllowedError') { ev('pause'); toast('Toque no ▶ para tocar'); }
@@ -175,7 +254,8 @@
     load(u, t) {
       tok = t; querTocar = false; u = String(u || '');
       const ehVideo = /[?&]v=1(&|$)/.test(u) || VIDEO.test(u.split('?')[0]);
-      const novo = ehVideo ? vi : au;
+      const remota = /\/pcloud\/play\?id=|^https?:/.test(u);
+      const novo = ehVideo ? vi : (MODO_SOM && corsNao && remota ? auSimples : au);
       if (novo !== el) { try { el.pause(); } catch (e) {} el.removeAttribute('src'); try { el.load(); } catch (e) {} }
       el = novo;
       mostrarVideo();
@@ -195,19 +275,43 @@
     pause() { querTocar = false; try { el.pause(); } catch (e) {} },
     seek(ms) { try { el.currentTime = (+ms || 0) / 1000; } catch (e) {} },
     setLoop(b) { au.loop = vi.loop = !!b; },
-    setGain(g) { const v = Math.max(0, Math.min(1, +g || 0)); au.volume = vi.volume = v; },
-    setFilters() {}, setExtra() {}, setLimiter() {}, setLimiterPct() {}, setCompensacao() {},
+    setGain(g) {
+      ganhoAtual = Math.max(0, Math.min(4, +g || 0));
+      if (ganho) ganho.gain.value = ganhoAtual;
+      if (somAtivo()) { ultimoGanho = ganhoAtual; return; }
+      const v = Math.max(0, Math.min(1, +g || 0));
+      au.volume = auSimples.volume = vi.volume = v;
+      // o iPhone não deixa a página mudar o volume: avisa uma vez quando a pessoa mexe no MASTER
+      if (Math.abs(v - ultimoGanho) > 0.02 && ultimoGanho >= 0 && !avisouVolume && au.volume === 1 && v < 0.98) {
+        avisouVolume = true;
+        toast(MODO_SOM ? 'Neste clipe/música o volume é pelos botões do iPhone'
+          : 'No iPhone o volume é pelos botões do celular. Para o MASTER funcionar: CONFIG › MASTER E EQ NO IPHONE');
+      }
+      ultimoGanho = v;
+    },
+    setFilters(j) { filtrosJson = String(j || '[]'); ligarFiltros(); },
+    setExtra() {}, setLimiter() {}, setLimiterPct() {}, setCompensacao() {},
     state() {
       const tocando = !el.paused && !el.ended && !carregando;
       const t = performance.now() / 1000;
-      // o iPhone não entrega o nível do som para a página: o VU anda no ritmo enquanto toca
-      const l = tocando ? 0.5 + 0.32 * Math.abs(Math.sin(t * 7.3)) * Math.abs(Math.sin(t * 2.1 + 0.3)) : 0;
-      const r = tocando ? 0.48 + 0.32 * Math.abs(Math.sin(t * 6.1 + 1)) * Math.abs(Math.sin(t * 1.7 + 0.5)) : 0;
+      let l, r;
+      if (somAtivo() && tocando) { l = pico(anL); r = pico(anR); }
+      else {
+      // sem o motor de som o iPhone não entrega o nível do som: o VU anda no ritmo enquanto toca
+      l = tocando ? 0.5 + 0.32 * Math.abs(Math.sin(t * 7.3)) * Math.abs(Math.sin(t * 2.1 + 0.3)) : 0;
+      r = tocando ? 0.48 + 0.32 * Math.abs(Math.sin(t * 6.1 + 1)) * Math.abs(Math.sin(t * 1.7 + 0.5)) : 0;
+      }
       const d = isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration * 1000) : -1;
       return [Math.round((el.currentTime || 0) * 1000), d, (tocando ? 1 : 0) | (el.ended ? 2 : 0), l.toFixed(3), r.toFixed(3), tok].join(',');
     },
-    sampleRate() { return 44100; },
-    spectrum() { return ''; }
+    sampleRate() { return ctx ? ctx.sampleRate : 44100; },
+    spectrum() {
+      if (!somAtivo()) return '';
+      const b = new Float32Array(anE.frequencyBinCount);
+      anE.getFloatFrequencyData(b);
+      let o = ''; for (let i = 0; i < b.length; i++) o += (i ? ',' : '') + (isFinite(b[i]) ? b[i].toFixed(1) : '-200');
+      return o;
+    }
   };
 
   // ---------- painel do vídeo (clipes) no lugar que a página pede ----------
@@ -228,6 +332,20 @@
     Object.assign(botaoCheia.style, { left: (x + w - 46) + 'px', top: (y + h - 46) + 'px' });
     mostrarVideo();
   }
+  // a página confere se o painel do vídeo está à vista olhando o que está em cima dele na tela.
+  // No Android o vídeo fica fora da página; aqui ele está na página e "tapava" o próprio painel,
+  // aí a página achava que tinha algo por cima e escondia o vídeo (ficava piscando).
+  const acharNoPonto = document.elementFromPoint.bind(document);
+  document.elementFromPoint = function (x, y) {
+    let e = acharNoPonto(x, y);
+    if (e && (e === vi || e === botaoCheia || botaoCheia.contains(e))) {
+      const a = vi.style.pointerEvents, b = botaoCheia.style.pointerEvents;
+      vi.style.pointerEvents = 'none'; botaoCheia.style.pointerEvents = 'none';
+      e = acharNoPonto(x, y);
+      vi.style.pointerEvents = a; botaoCheia.style.pointerEvents = b;
+    }
+    return e;
+  };
   function colocar() {
     if (!document.body) return setTimeout(colocar, 30);
     document.body.appendChild(vi);
@@ -272,7 +390,7 @@
     pageReady() { setTimeout(() => { if (window.__usbOnReady) window.__usbOnReady(); }, 0); },
     takePending() { return fila.shift() || null; },
     deviceId: idAparelho,
-    appVersion() { return 'iPhone 1.0'; },
+    appVersion() { return 'iPhone 1.5'; },
     nivelMemoria() { return 2; },
     ehMultimidia() { return false; },
     telaCaiu() { return false; },
@@ -13064,8 +13182,8 @@ html.arq-lado.arq-aperto3 #screenFolders #foldersTopRow > #btnPlaylistBob .pb-n1
       const box = document.getElementById('instalarIphone');
       if (box && ios && !instalado) box.classList.add('on');
       // EQ e analisador precisam do som do app Android
-      const aviso = 'No iPhone o EQ e o analisador não funcionam (o iPhone não deixa). Use o EQ do som do carro.';
-      ['btnOpenEq', 'btnOpenUsb'].forEach(id => {
+      const aviso = 'Para o EQ e o analisador funcionarem no iPhone: CONFIG › MASTER e EQ no iPhone › LIGADO';
+      if (!window.__somIphone) ['btnOpenEq', 'btnOpenUsb'].forEach(id => {
         const b = document.getElementById(id);
         if (b) b.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); try { showToast(aviso); } catch (er) {} }, true);
       });
