@@ -1,0 +1,35 @@
+name: Gerar app do iPhone
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Coloca a tela do app (pasta iphone) dentro do app
+        run: |
+          mkdir -p ios/PlayerBob/site
+          cp iphone/index.html iphone/*.png ios/PlayerBob/site/
+          python3 ios/vendorizar.py ios/PlayerBob/site
+
+      - name: Monta o projeto
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Gera o app
+        run: |
+          cd ios
+          xcodebuild -project PlayerBob.xcodeproj -target PlayerBob -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" SYMROOT="$PWD/build" build
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/PlayerBob.app Payload/
+          zip -qry PLAYER_BOB.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PLAYER_BOB_IPHONE
+          path: ios/PLAYER_BOB.ipa
