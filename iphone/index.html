@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="has-photo">
 <head>
+  <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icone-180.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PLAYER BOB" />
   <meta name="theme-color" content="#000000" />
   <script id="ponteIphone">
@@ -34,7 +35,7 @@
     const lista = hostOk ? [hostOk].concat(HOSTS.filter(h => h !== hostOk)) : HOSTS;
     for (const h of lista) {
       let o = null;
-      try { const r = await fetch('https://' + h + '/' + metodo + '?' + params, { cache: 'no-store' }); o = await r.json(); } catch (e) {}
+      try { const r = await fetch('https://' + h + '/' + metodo + '?' + params, { cache: 'no-store', referrerPolicy: 'no-referrer' }); o = await r.json(); } catch (e) {}
       if (o && o.result === 0) { hostOk = h; return o; }
       if (o) ultimo = o;
     }
@@ -118,6 +119,8 @@
   // ---------- som: <audio> para as músicas e <video> para os clipes ----------
   const au = document.createElement('audio');
   const vi = document.createElement('video');
+  // o pCloud recusa o arquivo quando o pedido diz que veio de outro site: não manda de onde veio
+  [au, vi].forEach(m => { try { m.referrerPolicy = 'no-referrer'; m.setAttribute('referrerpolicy', 'no-referrer'); } catch (e) {} });
   [au, vi].forEach(m => { m.preload = 'auto'; m.setAttribute('playsinline', ''); m.setAttribute('webkit-playsinline', ''); });
   vi.id = 'videoWeb';
   window.__webMidia = [au, vi];
@@ -131,6 +134,7 @@
     m.addEventListener('error', () => {
       if (m !== el || !m.getAttribute('src') || m.getAttribute('src') === SIL) return;
       if (m === vi) toast('Este clipe está num formato que o iPhone não toca. O melhor é MP4.');
+      else toast('Não consegui tocar esta música (erro ' + (m.error ? m.error.code : '?') + ')');
       ev('error', m.error ? m.error.code : 4);
     });
   });
@@ -184,7 +188,7 @@
           carregando = false;
           el.src = l; el.load();
           if (querTocar) tocar();
-        }).catch(() => { if (t === tok) { carregando = false; ev('error', 2); } });
+        }).catch(e => { if (t === tok) { carregando = false; toast('Não consegui pegar a música na nuvem (' + ((e && e.message) || 'rede') + ')'); ev('error', 2); } });
       } else { carregando = false; el.src = u; el.load(); }
     },
     play() { querTocar = true; if (!carregando) tocar(); },
@@ -13011,9 +13015,15 @@ html.arq-lado.arq-aperto3 #screenFolders #foldersTopRow > #btnPlaylistBob .pb-n1
     #videoWebCheia svg { width: 20px; height: 20px; }
     /* no iPhone não tem baixar para ouvir sem internet */
     html.versao-web #pbBaixar .pbb-baixar, html.versao-web #pbBaixar .pbb-escolher, html.versao-web #pbBaixar .pbb-apagar { display: none !important; }
-    /* barra de baixo do iPhone (risquinho) */
-    @supports (padding: env(safe-area-inset-bottom)) {
-      html.versao-web body { padding-bottom: env(safe-area-inset-bottom); }
+    /* iPhone instalado: a tela vai até em cima (atrás do relógio e da bateria) e até embaixo (risquinho).
+       O player fica dentro da parte livre, sem passar da tela. */
+    html.versao-web body {
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+    }
+    html.versao-web.tela-cheia .app-shell, html.versao-web .app-shell {
+      height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+      max-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
     }
     /* aberto no Safari: primeiro instala (o código do aparelho é o do app instalado) */
     #instalarIphone { position: fixed; inset: 0; z-index: 2147483000; display: none; overflow-y: auto; background: #07080d;
