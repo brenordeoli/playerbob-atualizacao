@@ -19,7 +19,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
-    func applicationDidBecomeActive(_ application: UIApplication) { prepararSom() }
+    func applicationDidBecomeActive(_ application: UIApplication) {
+        (window?.rootViewController as? PlayerViewController)?.voltou()
+    }
 
     private func prepararSom() {
         let s = AVAudioSession.sharedInstance()

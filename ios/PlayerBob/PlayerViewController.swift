@@ -76,7 +76,8 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
         guard let d = message.body as? [String: Any], let c = d["c"] as? String else { return }
         let numero: (String) -> Double = { k in (d[k] as? NSNumber)?.doubleValue ?? 0 }
         switch c {
-        case "load": som.carregar(d["u"] as? String ?? "", Int(numero("t")))
+        case "load": som.carregar(d["u"] as? String ?? "", Int(numero("t")), id: d["i"] as? String ?? "")
+        case "adotar": som.adotar(Int(numero("t")))
         case "play": som.tocar()
         case "pause": som.pausar()
         case "stop": som.parar()
@@ -84,9 +85,15 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
         case "loop": som.loop = numero("b") != 0
         case "gain": som.ganho((d["g"] as? NSNumber)?.doubleValue ?? 1)
         case "filtros": som.filtros(d["j"] as? String ?? "[]")
+        case "spec": som.pedirEspectro()
+        case "info": som.info(titulo: d["n"] as? String ?? "", artista: d["a"] as? String ?? "")
+        case "fila": som.fila(d["itens"] as? [[String: Any]] ?? [])
         default: break
         }
     }
+
+    /// o app voltou para a frente (desbloqueou a tela)
+    func voltou() { som.voltou() }
 
     // a tela do app travou (pouca memória): abre de novo
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { carregar() }
