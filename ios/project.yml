@@ -20,8 +20,8 @@ targets:
       path: PlayerBob/Info.plist
       properties:
         CFBundleDisplayName: PLAYER BOB
-        CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.2"
+        CFBundleVersion: "3"
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: FundoInicio

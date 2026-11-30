@@ -1,8 +1,9 @@
 import UIKit
 import WebKit
 
-final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     private var web: WKWebView!
+    private let som = SomNativo()
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -15,9 +16,11 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
         cfg.allowsPictureInPictureMediaPlayback = true
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = true
         // dentro do app: a tela "instale pelo Safari" não aparece
-        let js = "try{Object.defineProperty(navigator,'standalone',{get:function(){return true}});}catch(e){} window.__appIphoneNativo=true;"
+        let js = "try{Object.defineProperty(navigator,'standalone',{get:function(){return true}});}catch(e){} window.__appIphoneNativo=true; window.__nativoIOS=true;"
         cfg.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        cfg.websiteDataStore = WKWebsiteDataStore.default()   // guarda ativação, teste e configurações
+        cfg.websiteDataStore = WKWebsiteDataStore.default()
+        // guarda ativação, teste e configurações; "bob" = comandos do som (tocar, pausar, EQ...)
+        cfg.userContentController.add(self, name: "bob")
 
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.navigationDelegate = self
@@ -30,6 +33,7 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
         w.allowsLinkPreview = false
         if #available(iOS 16.4, *) { w.isInspectable = true }
         web = w
+        som.web = w
         view = w
     }
 
@@ -65,6 +69,23 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let u = navigationAction.request.url, !ehInterno(u) { UIApplication.shared.open(u) }
         return nil
+    }
+
+    // comandos que a tela manda para o som do iPhone
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let d = message.body as? [String: Any], let c = d["c"] as? String else { return }
+        let numero: (String) -> Double = { k in (d[k] as? NSNumber)?.doubleValue ?? 0 }
+        switch c {
+        case "load": som.carregar(d["u"] as? String ?? "", Int(numero("t")))
+        case "play": som.tocar()
+        case "pause": som.pausar()
+        case "stop": som.parar()
+        case "seek": som.irPara(ms: numero("ms"))
+        case "loop": som.loop = numero("b") != 0
+        case "gain": som.ganho((d["g"] as? NSNumber)?.doubleValue ?? 1)
+        case "filtros": som.filtros(d["j"] as? String ?? "[]")
+        default: break
+        }
     }
 
     // a tela do app travou (pouca memória): abre de novo
