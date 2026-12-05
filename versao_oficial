@@ -1,4 +1,4 @@
-codigo=106
-versao=10.6
+codigo=107
+versao=10.7
 apk=https://github.com/brenordeoli/playerbob-atualizacao/releases/latest/download/PLAYER_BOB_CONNECT.apk
-novidades=NOVO fundo: preto com brilho na cor do tema (muda junto quando troca a cor) | NOVO: botão BLUETOOTH na tela inicial: mostra o som conectado e abre a tela para conectar | Pasta removida do app não volta mais ao fechar e abrir (inclusive dentro da PLAYLIST BOB e do pendrive) | Pendrive: agora lê todas as pastas e músicas, mesmo pendrive grande ou com muitas subpastas (e mais formatos: MP2, M4B, AMR)
+novidades=NOVO: MINHAS PASTAS dentro dos FAVORITOS: crie suas próprias playlists (ex.: PAREDÃO, VIAGEM) com músicas do pendrive, do celular e da PLAYLIST BOB | NOVO: renomear a pasta FAVORITOS e as músicas e pastas dentro dela (só no app, o arquivo não muda) | NOVO: BAIXAR FAVORITAS e baixar uma música sozinha (segure em cima da música > BAIXAR ESTA MÚSICA) 
