@@ -1,6 +1,8 @@
 {
  "principal": "MWGD-24PF",
- "antigos": [],
- "extra": "YTRM-VH96",
+ "antigos": [
+  "YTRM-VH96"
+ ],
+ "extra": null,
  "desde": "2026-12-10"
 }
