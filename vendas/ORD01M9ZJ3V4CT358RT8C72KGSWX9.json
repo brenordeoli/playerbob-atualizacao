@@ -7,5 +7,11 @@
  "valor": "15.00",
  "data": "2026-12-16",
  "hora": "2026-12-16T13:54:56.824Z",
- "status": "liberando"
+ "status": "liberado",
+ "ativacao": "",
+ "playlist": "",
+ "clipes": "BOB2.C98FAgK-ijaXPFWSJbTd9gcl2kVPbxzL6UG6KB8U4GUaHXGPgRYzY1dFtvqnbSwOMJRbdPZXP015J0a79HXE2w|2027-03-16",
+ "logo": "",
+ "ateP": "",
+ "ateC": "2027-03-16"
 }
