@@ -1,4 +1,4 @@
-codigo=115
-versao=11.5
+codigo=117
+versao=11.7
 apk=https://github.com/brenordeoli/playerbob-atualizacao/releases/latest/download/PLAYER_BOB_CONNECT.apk
-novidades=NOVO: MINHAS PASTAS dentro dos FAVORITOS: crie suas próprias playlists (ex.: PAREDÃO, VIAGEM) com músicas do pendrive, do celular e da PLAYLIST BOB | NOVO: renomear a pasta FAVORITOS e as músicas e pastas dentro dela (só no app, o arquivo não muda) | NOVO: BAIXAR FAVORITAS e baixar uma música sozinha (segure em cima da música > BAIXAR ESTA MÚSICA) 
+novidades=MELHORIA: app mais leve e mais rápido, com menos travadas | CORRIGIDO: o MASTER agora acompanha o volume quando você aumenta ou baixa pela multimídia ou pelos botões do celular | CORRIGIDO: o preço da logo personalizada agora aparece certo | CORRIGIDO: a opção "Barra de tempo da música" não aparece mais repetida nas configurações
