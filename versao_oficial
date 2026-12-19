@@ -1,4 +1,4 @@
-codigo=121
-versao=12.1
+codigo=122
+versao=12.2
 apk=https://github.com/brenordeoli/playerbob-atualizacao/releases/latest/download/PLAYER_BOB_CONNECT.apk
-novidades=NOVO: nuvem nova, mais rápida e estável para a PLAYLIST BOB e os CLIPES BOB | NOVO: as músicas da nuvem carregam só uma vez; depois abrem na hora | NOVO: botão ATUALIZAR dentro da PLAYLIST BOB e dos CLIPES BOB | NOVO: opção "Quando desligar o carro" nas configurações (pausa e volta do mesmo ponto) | MELHORIA: sem travar ao dar play logo que abre o app | CORRIGIDO: as pastas ficam na ordem que você escolheu (Nº, A–Z, Z–A) | CORRIGIDO: barra de tempo em onda com o desenho da música | MELHORIA: botões mais organizados com o celular em pé
+novidades=NOVO: ícone e logo novos | NOVO: abertura nova com luz no play | NOVO: a logo muda de cor junto com a interface | CORRIGIDO: trocar de pasta logo ao abrir o app ia para os CLIPES | MELHORIA: atualização com caminho reserva, para quem não consegue baixar pelo GitHub
