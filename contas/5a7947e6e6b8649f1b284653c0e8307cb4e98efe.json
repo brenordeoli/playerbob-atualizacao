@@ -1,7 +1,14 @@
 {
  "aparelhos": [
-  "E0AF-0HWZ"
+  "0TX7-1MNG"
  ],
- "trocas": [],
+ "trocas": [
+  {
+   "de": "E0AF-0HWZ",
+   "para": "0TX7-1MNG",
+   "data": "2026-12-22",
+   "hora": "2026-12-22T20:16:07.096Z"
+  }
+ ],
  "ultimoEmail": 1797970535759
 }
