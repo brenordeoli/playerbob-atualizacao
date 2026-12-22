@@ -7,5 +7,11 @@
  "valor": "35.00",
  "data": "2026-12-22",
  "hora": "2026-12-22T17:14:53.042Z",
- "status": "liberando"
+ "status": "liberado",
+ "ativacao": "BOB2.1PQxpxraxQUByqSRVxkolSZlCD4k9rPJCDl5p_JT1yw5DCbf-naiYaGdI7ZF1HXGnea4Bhreu6K0BzRqYwbVhQ",
+ "playlist": "BOB2.dFdyqsefQwrji4WCc075lMESXUD8q8kA_Jdfqmo7SkmInG6f5rI6JecGgy41EvtL1OshJrJXPJxgdhRAbOP61w|2027-03-22",
+ "clipes": "BOB2.R27XK1VX8nCTZp4PjmVbEQz6ggu8DtCifsWPT4dc30MhHllyDC2EfTiaN4Opdn68Fw0cCUcvunSj15nTIBbpow|2027-03-22",
+ "logo": "",
+ "ateP": "2027-03-22",
+ "ateC": "2027-03-22"
 }
