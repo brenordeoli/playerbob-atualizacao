@@ -1,7 +1,14 @@
 {
  "aparelhos": [
-  "02AG-ZWNV"
+  "Q9Y7-QW22"
  ],
- "trocas": [],
+ "trocas": [
+  {
+   "de": "02AG-ZWNV",
+   "para": "Q9Y7-QW22",
+   "data": "2026-12-23",
+   "hora": "2026-12-23T14:49:23.855Z"
+  }
+ ],
  "ultimoEmail": 1798037346267
 }
