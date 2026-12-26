@@ -1,7 +1,14 @@
 {
  "aparelhos": [
-  "B3TM-JG7Z"
+  "EBZ5-JF2C"
  ],
- "trocas": [],
+ "trocas": [
+  {
+   "de": "B3TM-JG7Z",
+   "para": "EBZ5-JF2C",
+   "data": "2026-12-26",
+   "hora": "2026-12-26T21:06:47.028Z"
+  }
+ ],
  "ultimoEmail": 1798319177756
 }
