@@ -1,8 +1,15 @@
 {
  "aparelhos": [
   "5ACC-SYCS",
-  "Y8M6-AWDM"
+  "QD0A-A5AW"
  ],
- "trocas": [],
+ "trocas": [
+  {
+   "de": "Y8M6-AWDM",
+   "para": "QD0A-A5AW",
+   "data": "2026-12-31",
+   "hora": "2026-12-31T18:11:29.220Z"
+  }
+ ],
  "ultimoEmail": 1798740661620
 }
